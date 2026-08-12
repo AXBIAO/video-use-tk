@@ -322,13 +322,13 @@ python scripts/video_pipeline.py render --case-dir <dir> --run-id <id> --config-
 | 1 | **Python 3.10+** | ✅ 必须 | 所有脚本运行环境 | ⭐ 简单 |
 | 2 | **ffmpeg / ffprobe** | ✅ 必须 | 视频/音频编解码分析 | ⭐ 简单 |
 | 3 | **Shotcut**（含 melt.exe） | ✅ 必须 | 时间线编辑器 + 渲染引擎 | ⭐ 简单 |
-| 4 | **Meta MusicGen** | ✅ 必须 | 本地生成 BGM（见下方详细教程） | ⭐⭐ 中等 |
-| 5 | **edge-tts** | ✅ 必须 | TTS 文字转语音 | ⭐ 简单（pip 一行） |
-| 6 | **Git** | ✅ 必须 | 克隆仓库 | ⭐ 简单 |
-| 7 | **ElevenLabs API Key** | 按需 | 高精度音频转写（可选，用 Whisper 替代也行） | ⭐ 简单 |
-| 8 | **Node.js 22+** | 按需 | HyperFrames/Remotion 动画才需要 | ⭐ 简单 |
-| 9 | **yt-dlp** | 按需 | 从网上下载视频素材才需要 | ⭐ 简单 |
-| 10 | **Manim** | 按需 | 数学/物理动画演示才需要 | ⭐⭐ 中等 |
+| 4 | **Git** | ✅ 必须 | 克隆仓库 | ⭐ 简单 |
+| 5 | **Meta MusicGen** | ✅ 必须 | 本地生成 BGM（Step 5 详讲） | ⭐⭐ 中等 |
+| 6 | **edge-tts** | ✅ 必须 | TTS 文字转语音 | ⭐ 简单（pip 一行） |
+| 7 | **ElevenLabs API Key** | 🔵 可选 | 高精度音频转写（批量管线不需要） | ⭐ 简单 |
+| 8 | **Node.js 22+** | 🔵 可选 | HyperFrames/Remotion 动画才需要 | ⭐ 简单 |
+| 9 | **yt-dlp** | 🔵 可选 | 从网上下载视频素材才需要 | ⭐ 简单 |
+| 10 | **Manim** | 🔵 可选 | 数学/物理动画演示才需要 | ⭐⭐ 中等 |
 
 ### 5.2 Step 1 — 装 Python
 
@@ -376,7 +376,31 @@ Shotcut 是免费开源的视频编辑器。video-use-tk 用它的 `melt.exe` �
 
 **Linux：** `sudo apt install -y melt` （或从 Shotcut 官网下载 AppImage）
 
-### 5.5 Step 4 — 装 Meta MusicGen（本地 BGM 生成引擎）
+验证：
+
+```bash
+# Windows
+ls D:/Tools/Shotcut/Shotcut/melt.exe   # 或你的实际路径
+
+# macOS / Linux
+melt --version
+```
+
+### 5.5 Step 4 — 克隆仓库 & 装依赖
+
+```bash
+git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
+cd ~/Developer/video-use-tk
+
+# 安装 Python 核心依赖
+pip install -e .
+```
+
+`pyproject.toml` 里的核心依赖：`requests`、`librosa`、`matplotlib`、`pillow`、`numpy`。
+
+> ⚠️ **从这里开始，所有命令都在仓库目录 `~/Developer/video-use-tk` 下执行。**
+
+### 5.6 Step 5 — 装 Meta MusicGen（本地 BGM 生成引擎）
 
 ⚠️ 这是 video-use-tk 批量管线的关键依赖。**没有它，BGM 会降级为简单的正弦波合成（效果差很多）。**
 
@@ -394,7 +418,9 @@ Shotcut 是免费开源的视频编辑器。video-use-tk 用它的 `melt.exe` �
 python -m venv C:\Tools\musicgen-bgm\venv
 
 # 2. 激活虚拟环境
-# Windows:
+# Windows (Git Bash):
+source C:/Tools/musicgen-bgm/venv/Scripts/activate
+# Windows (CMD):
 C:\Tools\musicgen-bgm\venv\Scripts\activate
 # macOS/Linux:
 source C:/Tools/musicgen-bgm/venv/bin/activate
@@ -408,51 +434,16 @@ pip install torch torchvision torchaudio
 # 4. 安装 MusicGen 和依赖
 pip install audiocraft transformers librosa numpy
 
-# 5. 创建 BGM 生成脚本
-mkdir -p C:\Tools\musicgen-bgm
+# 5. 复制仓库自带的 generate_bgm.py
+cp scripts/generate_bgm.py C:/Tools/musicgen-bgm/
 ```
 
-然后在 `C:\Tools\musicgen-bgm\` 下创建 `generate_bgm.py`：
+`scripts/generate_bgm.py` 是仓库自带的 BGM 生成脚本，无需手写。
 
-```python
-"""Local MusicGen BGM generator for video-use-tk."""
-import argparse
-import sys
-from pathlib import Path
-
-import torch
-from audiocraft.models import MusicGen
-from audiocraft.data.audio import audio_write
-
-
-def generate(prompt: str, duration: float, output: Path) -> Path:
-    model = MusicGen.get_pretrained("facebook/musicgen-small")
-    model.set_generation_params(duration=duration)
-    wav = model.generate([prompt], progress=True)[0]
-    audio_write(output, wav.cpu(), model.sampling_rate, format="mp3")
-    return output.with_suffix(".mp3")
-
-
-def main():
-    parser = argparse.ArgumentParser(description="Generate BGM with MusicGen")
-    parser.add_argument("--prompt", required=True, help="Music description prompt")
-    parser.add_argument("--duration", type=float, default=15.0, help="Duration in seconds")
-    parser.add_argument("--output", required=True, help="Output file path (.mp3)")
-    args = parser.parse_args()
-
-    print(f"[MusicGen] Generating: {args.prompt} ({args.duration}s)")
-    output = generate(args.prompt, args.duration, Path(args.output))
-    print(f"[MusicGen] Done: {output}")
-
-
-if __name__ == "__main__":
-    main()
-```
-
-测试一下：
+> ⚠️ 确保 MusicGen 的虚拟环境已激活（`source .../venv/Scripts/activate`），然后测试：
 
 ```bash
-python C:\Tools\musicgen-bgm\generate_bgm.py \
+python scripts/generate_bgm.py \
   --prompt "A cheerful light piano melody, easy listening, gentle and warm" \
   --duration 10 \
   --output test_bgm.mp3
@@ -461,8 +452,9 @@ python C:\Tools\musicgen-bgm\generate_bgm.py \
 如果能正常生成 `test_bgm.mp3`，说明 MusicGen 装好了。
 
 > **默认提示词方向：** cheerful / light / easy-listening / instrumental / gentle piano and strings。**禁止：** rock / metal / distorted guitar / heavy drums / noise。
+> **注：** 首次运行会下载 `facebook/musicgen-small` 模型权重（~1.5GB），需要几分钟。
 
-### 5.6 Step 5 — 装 edge-tts（TTS 引擎）
+### 5.7 Step 6 — 装 edge-tts（TTS 引擎）
 
 一行搞定：
 
@@ -476,19 +468,7 @@ pip install edge-tts
 edge-tts --voice en-US-AriaNeural --text "Hello, this is a test." --write-media test_tts.mp3 && echo "OK"
 ```
 
-能生成 `test_tts.mp3` 就没问题。
-
-### 5.7 Step 6 — 克隆仓库 & 装依赖
-
-```bash
-git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
-cd ~/Developer/video-use-tk
-
-# 装依赖
-pip install -e .
-```
-
-`pyproject.toml` 里的核心依赖：`requests`、`librosa`、`matplotlib`、`pillow`、`numpy`。
+能生成 `test_tts.mp3` 就没问题。中文语音用 `zh-CN-XiaoxiaoNeural`。
 
 ### 5.8 Step 7 — 注册 skill 到你的 AI 助手
 
@@ -516,18 +496,26 @@ ln -sfn ~/Developer/video-use-tk ~/.codex/skills/video-use-tk
 
 ### 5.9 Step 8 — 配置路径（告诉 skill 你的工具在哪）
 
-编辑 `.env.example` 为 `.env`，或者在你的 agent 配置里设置：
+编辑 `.env.example` 为 `.env`：
+
+```bash
+cp .env.example .env
+```
+
+用编辑器打开 `.env`，按你的实际路径修改：
 
 ```env
-# MusicGen 路径（Step 5.4 安装的）
-MUSICGEN_ROOT=C:\Program Files\musicgen-bgm
-
-# Shotcut / melt.exe 路径（Step 5.3 安装的）
+# Shotcut / melt.exe 路径（Step 3 安装的）
 MELT_EXE=D:\Tools\Shotcut\Shotcut\melt.exe
 
-# ElevenLabs API Key（如果要用高精度转写）
+# MusicGen 路径（Step 5 安装的）
+MUSICGEN_ROOT=C:\Tools\musicgen-bgm
+
+# ElevenLabs API Key（可选，高精度音频转写用）
 ELEVENLABS_API_KEY=sk_xxxxxxxxxxxxxxxxxxxx
 ```
+
+macOS/Linux 用户如果 melt 已在系统 PATH，`MELT_EXE` 可以不填。
 
 ### 5.10 Step 9 — 验证全套
 
@@ -540,10 +528,11 @@ ffmpeg -version | head -1
 ffprobe -version | head -1
 
 # 3. melt.exe（Shotcut）
-ls D:/Tools/Shotcut/Shotcut/melt.exe  # 或你的实际路径
+melt --version   # macOS/Linux
+# 或 Windows: ls D:/Tools/Shotcut/Shotcut/melt.exe
 
-# 4. MusicGen
-python C:/Tools/musicgen-bgm/generate_bgm.py --prompt "test" --duration 5 --output /dev/null
+# 4. MusicGen（注意：首次运行需下载模型 ~1.5GB，建议跳过或耐心等 3-5 分钟）
+python scripts/generate_bgm.py --prompt "test" --duration 5 --output /tmp/test_bgm.mp3
 
 # 5. edge-tts
 python -c "import edge_tts; print('edge-tts OK')"
@@ -553,6 +542,37 @@ python scripts/video_pipeline.py doctor --json
 ```
 
 最后一步应该返回 `{"status": "ok", ...}`。全绿就可以用了。
+
+### 5.11 可选安装
+
+以下工具按需安装，不影响批量管线核心功能。
+
+**ElevenLabs API Key（高精度音频转写）：**
+```bash
+# 去 https://elevenlabs.io/app/settings/api-keys 拿 key
+# 填到 .env 的 ELEVENLABS_API_KEY 字段即可
+curl -s -o /dev/null -w "%{http_code}\n" \
+  -H "xi-api-key: $ELEVENLABS_API_KEY" \
+  https://api.elevenlabs.io/v1/user
+# 返回 200 说明 key 有效
+```
+
+**Node.js 22+（HyperFrames / Remotion 动画）：**
+```bash
+# 去 https://nodejs.org/ 下载安装
+node --version   # 应该 >= 22
+```
+
+**yt-dlp（下载网络视频素材）：**
+```bash
+pip install yt-dlp
+# 或 brew install yt-dlp (macOS)
+```
+
+**Manim（数学/物理动画演示）：**
+```bash
+pip install manim
+```
 
 ---
 
@@ -627,7 +647,7 @@ Agent 会自动走完整流水线。你只需要做一件事：**当编辑器在
 
 **学AI，上L站！** 🚀
 
-感谢 **[Linux.do](https://linux.do)** 社区的支持。这个项目的很多实战经验、踩坑记录、"先删再加"的工程哲学、以及 MusicGen 本地 BGM 方案，都离不开 L 站那群较真的技术朋友。
+感谢 **[Linux.do](https://linux.do)** 社区的支持。
 
 同时感谢上游项目 [browser-use/video-use](https://github.com/browser-use/video-use) 的开创性工作——对话式剪辑的理念从这里出发，但管线已经完全重写为面向批量带货场景的独立系统。
 

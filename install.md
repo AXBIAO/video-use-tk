@@ -13,6 +13,12 @@ video-use-tk = **AI 代理 + 本地视频管线**。装好后你在 Claude Code 
 4. **Meta MusicGen**（本地 BGM 生成）
 5. **edge-tts**（TTS 文字转语音）
 
+可选安装：
+- ElevenLabs API Key — 高精度音频转写
+- Node.js 22+ — HyperFrames/Remotion 动画
+- yt-dlp — 从网上下载素材
+- Manim — 数学/物理动画
+
 ---
 
 ## Windows 一键安装
@@ -35,12 +41,20 @@ ffmpeg -version | head -1
 # 验证:
 ls D:/Tools/Shotcut/Shotcut/melt.exe
 
-# ====== 4. Meta MusicGen（必须）======
+# ====== 4. Git + 克隆仓库 ======
+git clone https://github.com/AXBIAO/video-use-tk.git C:\Developer\video-use-tk
+cd C:\Developer\video-use-tk
+pip install -e .
+
+# ====== 5. Meta MusicGen（必须）======
 # 创建目录
 mkdir -p C:\Tools\musicgen-bgm
 
 # 创建虚拟环境
 python -m venv C:\Tools\musicgen-bgm\venv
+# 激活 (Git Bash):
+source C:/Tools/musicgen-bgm/venv/Scripts/activate
+# 或 CMD:
 C:\Tools\musicgen-bgm\venv\Scripts\activate
 
 # 装 PyTorch（有 GPU 装 CUDA 版，没有装 CPU 版）
@@ -49,20 +63,15 @@ pip install torch torchvision torchaudio --index-url https://download.pytorch.or
 # 装 MusicGen
 pip install audiocraft transformers librosa numpy
 
-# 把 generate_bgm.py 脚本放到 C:\Tools\musicgen-bgm\
-# （脚本内容见 README "Step 4" 章节）
+# 复制仓库自带的 BGM 生成脚本
+cp scripts/generate_bgm.py C:/Tools/musicgen-bgm/
 
-# 测试
-python C:\Tools\musicgen-bgm\generate_bgm.py --prompt "cheerful piano" --duration 5 --output test.mp3
+# 测试（首次运行会下载模型 ~1.5GB，需等几分钟）
+python scripts/generate_bgm.py --prompt "cheerful piano" --duration 5 --output test_bgm.mp3
 
-# ====== 5. edge-tts ======
+# ====== 6. edge-tts ======
 pip install edge-tts
 python -c "import edge_tts; print('OK')"
-
-# ====== 6. 克隆仓库 & 装依赖 ======
-git clone https://github.com/AXBIAO/video-use-tk.git C:\Developer\video-use-tk
-cd C:\Developer\video-use-tk
-pip install -e .
 
 # ====== 7. 注册 skill 到 AI 助手 ======
 # WorkBuddy:
@@ -77,7 +86,7 @@ mklink /D %USERPROFILE%\.claude\skills\video-use-tk C:\Developer\video-use-tk
 copy .env.example .env
 notepad .env
 # 填写:
-#   MUSICGEN_ROOT=C:\Program Files\musicgen-bgm
+#   MUSICGEN_ROOT=C:\Tools\musicgen-bgm
 #   MELT_EXE=D:\Tools\Shotcut\Shotcut\melt.exe
 #   ELEVENLABS_API_KEY=sk_xxx（可选）
 
@@ -92,24 +101,28 @@ python scripts/video_pipeline.py doctor --json
 # 1. Homebrew（如果没有）
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 
-# 2. 全部依赖
+# 2. 全部依赖（不含 MusicGen）
 brew install python@3.11 ffmpeg shotcut
 
-# 3. 克隆 & 依赖
+# 3. 克隆 & 装核心依赖
 git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
 cd ~/Developer/video-use-tk
-pip3 install -e .
-pip3 install edge-tts audiocraft transformers librosa numpy torch torchvision torchaudio
+python3 -m venv venv && source venv/bin/activate
+pip install -e .
+pip install edge-tts audiocraft transformers librosa numpy torch torchvision torchaudio
 
-# 4. 注册 skill
+# 4. 首次 MusicGen 测试（会自动下载模型 ~1.5GB）
+python scripts/generate_bgm.py --prompt "cheerful piano" --duration 5 --output /tmp/test.mp3
+
+# 5. 注册 skill
 mkdir -p ~/.workbuddy/skills
 ln -sfn ~/Developer/video-use-tk ~/.workbuddy/skills/video-use-tk
 
-# 5. 配置
+# 6. 配置
 cp .env.example .env
-nano .env   # 填 MUSICGEN_ROOT、MELT_EXE 等
+nano .env   # 填 MELT_EXE（macOS 一般系统 PATH 已包含 melt，可不填）
 
-# 6. 验证
+# 7. 验证
 python3 scripts/video_pipeline.py doctor --json
 ```
 
@@ -119,27 +132,44 @@ python3 scripts/video_pipeline.py doctor --json
 # 1. 系统依赖
 sudo apt update && sudo apt install -y ffmpeg python3 python3-pip python3-venv git melt
 
-# 2. 克隆 & 依赖
+# 2. 克隆 & 装核心依赖
 git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
 cd ~/Developer/video-use-tk
 python3 -m venv venv && source venv/bin/activate
 pip install -e .
 pip install edge-tts audiocraft transformers librosa numpy torch torchvision torchaudio
 
-# 3. 注册 skill
+# 3. 首次 MusicGen 测试（会自动下载模型 ~1.5GB）
+python scripts/generate_bgm.py --prompt "cheerful piano" --duration 5 --output /tmp/test.mp3
+
+# 4. 注册 skill
 mkdir -p ~/.workbuddy/skills
 ln -sfn ~/Developer/video-use-tk ~/.workbuddy/skills/video-use-tk
 
-# 4. 配置
+# 5. 配置
 cp .env.example .env
 nano .env
 
-# 5. 验证
+# 6. 验证
 python scripts/video_pipeline.py doctor --json
 ```
 
 ---
+## 可选工具安装
 
+以下工具按需装，不影响批量管线核心功能。
+
+**ElevenLabs API Key（高精度音频转写）：**  
+去 https://elevenlabs.io/app/settings/api-keys 拿 key，填到 `.env` 的 `ELEVENLABS_API_KEY` 即可。
+
+**Node.js 22+（动画渲染）：**  
+去 https://nodejs.org/ 下载安装，`node --version` 确认 >= 22。
+
+**yt-dlp（下载网络素材）：** `pip install yt-dlp`
+
+**Manim（数学动画）：** `pip install manim`
+
+---
 ## 常见问题
 
 ### Q: MusicGen 没有 GPU 能跑吗？
