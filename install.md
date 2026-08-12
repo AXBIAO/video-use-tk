@@ -1,130 +1,180 @@
-# video-use-tk 安装指南（中文）
+# video-use-tk 安装指南（中文速查版）
 
-这篇是独立的中文安装手册。英文版在 README 里。
+完整安装教程在 [README.md](README.md) 的「五、完整安装教程」章节。这篇是各平台的**快速复制粘贴版**，方便你边装边对照。
 
 ## 总览
 
-video-use-tk 是一个**给 AI 代理用的视频编辑工具箱**。装好之后，你可以在 Claude Code、Codex、WorkBuddy 等 AI 助手里直接用对话来剪视频。
+video-use-tk = **AI 代理 + 本地视频管线**。装好后你在 Claude Code / WorkBuddy / Codex 里用对话就能批量出带货短视频。
 
-装三样东西：
-1. 本仓库 clone 到一个固定路径
-2. `ffmpeg` + `ffprobe` 在系统 PATH 里
-3. ElevenLabs API key 配在 `.env` 里
-
-再让你的 agent 能发现 `SKILL.md`。
+必须装的 5 样东西：
+1. **Python 3.10+**
+2. **ffmpeg / ffprobe**
+3. **Shotcut**（含 melt.exe 渲染引擎）
+4. **Meta MusicGen**（本地 BGM 生成）
+5. **edge-tts**（TTS 文字转语音）
 
 ---
 
-## 各平台安装步骤
-
-### macOS
+## Windows 一键安装
 
 ```bash
-# 1. 装 Homebrew（如果没有）
-/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+# ====== 1. Python ======
+# 去 https://www.python.org/downloads/ 下载 3.10+
+# 安装时勾选 "Add Python to PATH"
+python --version   # 确认 >= 3.10
 
-# 2. 装 ffmpeg
-brew install ffmpeg
-
-# 3. 克隆仓库
-git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
-cd ~/Developer/video-use-tk
-
-# 4. 装 Python 依赖
-pip install uv && uv sync
-
-# 5. 注册到 Claude Code
-mkdir -p ~/.claude/skills
-ln -sfn ~/Developer/video-use-tk ~/.claude/skills/video-use-tk
-
-# 6. 配 API key
-cp .env.example .env
-nano .env   # 填 ELEVENLABS_API_KEY=你的key
-
-# 7. 验证
-python helpers/timeline_view.py --help > /dev/null && echo "装好了！"
-```
-
-### Windows
-
-```bash
-# 1. 装 ffmpeg
+# ====== 2. ffmpeg ======
 # 去 https://ffmpeg.org/download.html 下载 Windows build
-# 解压到 C:\Tools\ffmpeg\
-# 把 C:\Tools\ffmpeg\bin 加到系统 PATH
-# 或者直接用 Shotcut 自带的 ffmpeg
+# 解压到 C:\Tools\ffmpeg\，把 bin 加到 PATH
+# 或者跳过这步，直接用 Shotcut 自带的 ffmpeg
+ffmpeg -version | head -1
 
-# 2. 装 Python 3.10+
-# 去 https://www.python.org/downloads/ 下载安装
-
-# 3. 克隆仓库
-git clone https://github.com/AXBIAO/video-use-tk.git C:\Developer\video-use-tk
-cd C:\Developer\video-use-tk
-
-# 4. 装依赖
-pip install -e .
-
-# 5. 注册到 Claude Code / WorkBuddy
-mkdir %USERPROFILE%\.claude\skills
-mklink /D %USERPROFILE%\.claude\skills\video-use-tk C:\Developer\video-use-tk
-
-# 6. 配 API key
-copy .env.example .env
-notepad .env
-
-# 7. 装 Shotcut（可选，可视化编辑器用）
+# ====== 3. Shotcut（必须）======
 # 去 https://shotcut.org/download/ 下载 Portable 版
 # 解压到 D:\Tools\Shotcut\
+# 验证:
+ls D:/Tools/Shotcut/Shotcut/melt.exe
 
-# 8. 验证
-python helpers\timeline_view.py --help
-```
+# ====== 4. Meta MusicGen（必须）======
+# 创建目录
+mkdir -p C:\Tools\musicgen-bgm
 
-### Linux (Ubuntu/Debian)
+# 创建虚拟环境
+python -m venv C:\Tools\musicgen-bgm\venv
+C:\Tools\musicgen-bgm\venv\Scripts\activate
 
-```bash
-# 1. 装系统依赖
-sudo apt update
-sudo apt install -y ffmpeg python3 python3-pip git
+# 装 PyTorch（有 GPU 装 CUDA 版，没有装 CPU 版）
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
 
-# 2. 克隆仓库
-git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
-cd ~/Developer/video-use-tk
+# 装 MusicGen
+pip install audiocraft transformers librosa numpy
 
-# 3. 装 Python 依赖
+# 把 generate_bgm.py 脚本放到 C:\Tools\musicgen-bgm\
+# （脚本内容见 README "Step 4" 章节）
+
+# 测试
+python C:\Tools\musicgen-bgm\generate_bgm.py --prompt "cheerful piano" --duration 5 --output test.mp3
+
+# ====== 5. edge-tts ======
+pip install edge-tts
+python -c "import edge_tts; print('OK')"
+
+# ====== 6. 克隆仓库 & 装依赖 ======
+git clone https://github.com/AXBIAO/video-use-tk.git C:\Developer\video-use-tk
+cd C:\Developer\video-use-tk
 pip install -e .
 
-# 4. 注册 skill
-mkdir -p ~/.claude/skills
-ln -sfn ~/Developer/video-use-tk ~/.claude/skills/video-use-tk
+# ====== 7. 注册 skill 到 AI 助手 ======
+# WorkBuddy:
+mkdir %USERPROFILE%\.workbuddy\skills 2>nul
+mklink /D %USERPROFILE%\.workbuddy\skills\video-use-tk C:\Developer\video-use-tk
 
-# 5. 配 API key
+# Claude Code:
+mkdir %USERPROFILE%\.claude\skills 2>nul
+mklink /D %USERPROFILE%\.claude\skills\video-use-tk C:\Developer\video-use-tk
+
+# ====== 8. 配置路径 ======
+copy .env.example .env
+notepad .env
+# 填写:
+#   MUSICGEN_ROOT=C:\Program Files\musicgen-bgm
+#   MELT_EXE=D:\Tools\Shotcut\Shotcut\melt.exe
+#   ELEVENLABS_API_KEY=sk_xxx（可选）
+
+# ====== 9. 验证全套 ======
+python scripts/video_pipeline.py doctor --json
+# 应该返回 {"status": "ok", ...}
+```
+
+## macOS 一键安装
+
+```bash
+# 1. Homebrew（如果没有）
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+
+# 2. 全部依赖
+brew install python@3.11 ffmpeg shotcut
+
+# 3. 克隆 & 依赖
+git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
+cd ~/Developer/video-use-tk
+pip3 install -e .
+pip3 install edge-tts audiocraft transformers librosa numpy torch torchvision torchaudio
+
+# 4. 注册 skill
+mkdir -p ~/.workbuddy/skills
+ln -sfn ~/Developer/video-use-tk ~/.workbuddy/skills/video-use-tk
+
+# 5. 配置
 cp .env.example .env
-# 编辑填 key
+nano .env   # 填 MUSICGEN_ROOT、MELT_EXE 等
 
 # 6. 验证
-python helpers/timeline_view.py --help > /dev/null && echo "OK"
+python3 scripts/video_pipeline.py doctor --json
+```
+
+## Linux (Ubuntu/Debian) 一键安装
+
+```bash
+# 1. 系统依赖
+sudo apt update && sudo apt install -y ffmpeg python3 python3-pip python3-venv git melt
+
+# 2. 克隆 & 依赖
+git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
+cd ~/Developer/video-use-tk
+python3 -m venv venv && source venv/bin/activate
+pip install -e .
+pip install edge-tts audiocraft transformers librosa numpy torch torchvision torchaudio
+
+# 3. 注册 skill
+mkdir -p ~/.workbuddy/skills
+ln -sfn ~/Developer/video-use-tk ~/.workbuddy/skills/video-use-tk
+
+# 4. 配置
+cp .env.example .env
+nano .env
+
+# 5. 验证
+python scripts/video_pipeline.py doctor --json
 ```
 
 ---
 
 ## 常见问题
 
-### Q: 我想用本地转写，不用 ElevenLabs，行吗？
+### Q: MusicGen 没有 GPU 能跑吗？
 
-默认依赖 ElevenLabs Scribe（精度最高，支持词级时间戳 + 说话人分离）。可以自己换成本地 Whisper，但会损失精度和说话人分离。不推荐。
+能。CPU 推理就是慢一点——生成一条 15 秒的 BGM 大概需要 30~60 秒（GPU 只要 3~5 秒）。首次加载模型会比较慢（~20 秒），之后每条会快很多。
+
+### Q: 可以不用 MusicGen 吗？
+
+可以但不推荐。没有 MusicGen 时 BGM 会降级为简单的正弦波合成（三音叠加），效果像 8 位游戏背景音乐——做带货视频不够专业。
 
 ### Q: Shotcut 是必须的吗？
 
-不是。但没 Shotcut 就没有可视化时间线编辑器和 MLT 批量渲染。对话式 EDL 管线（transcribe → pack → render）不需要它。
+**是的，批量管线必须。** Shotcut 的 `melt.exe` 是渲染引擎和时间线编辑器的后端。没有它：编辑器打不开、无法预览、无法渲染终版 MP4。
 
-### Q: 转写一次要多少钱？
+### Q: ElevenLabs API Key 必须要吗？
 
-ElevenLabs Scribe 按小时计费，大概 $0.40/小时。一条 2 分钟的素材约 $0.013。
+看用途：
+- **批量带货管线**：不需要 ElevenLabs。这条管线用的是 edge-tts 做 TTS，不需要音频转写。
+- **对话式剪辑（上游功能）**：需要。ElevenLabs Scribe 提供词级时间戳的音频转写。
 
-### Q: 中文视频支持吗？
+### Q: 中文口播支持吗？
 
-TTS 部分 edge-tts 支持中文。转写部分 Scribe 支持多语言但精度因语言而异。英文效果最佳。
+支持。edge-tts 有很好的中文语音（如 `zh-CN-XiaoxiaoNeural`）。在 run config 里把 `tts_voice` 改成中文语音即可。
+
+### Q: 装完怎么开始用？
+
+告诉你的 AI 助手：
+
+> 装好了，帮我看看这个文件夹里的素材：[你的素材路径]
+
+或者直接：
+
+> 用这些素材生成 N 条带货短视频
+
+Agent 会自动走完整流水线。
 
 ---
 
@@ -132,4 +182,4 @@ TTS 部分 edge-tts 支持中文。转写部分 Scribe 支持多语言但精度�
 
 告诉你的 agent：
 
-> 装好了，帮我看看这个文件夹里的素材：[你的素材路径]
+> **装好了，帮我看看这个文件夹里的素材：[你的素材路径]**
