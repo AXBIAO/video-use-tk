@@ -1,8 +1,16 @@
-# video-use-tk
+<div align="center">
 
-**给 AI 代理用的带货短视频量产系统。**
+# 🎬 video-use-tk
 
-丢一文件夹产品素材进去，跟 AI 说"生成 21 条带货短视频"，它自动完成：素材扫描 → 随机混剪 → TTS 配音 → 本地生成 BGM → 字幕烧录 → Hook 叠层 → **打开编辑器让你审** → 你确认后才渲染终版。
+**给 AI 代理用的带货短视频量产系统**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![GitHub stars](https://img.shields.io/github/stars/AXBIAO/video-use-tk?style=social)](https://github.com/AXBIAO/video-use-tk)
+
+</div>
+
+> **丢一文件夹产品素材进去，跟 AI 说"生成 21 条带货短视频"，它自动完成：**素材扫描 → 随机混剪 → TTS 配音 → 本地生成 BGM → 字幕烧录 → Hook 叠层 → **打开编辑器让你审** → 你确认后才渲染终版。
 
 不是套模板的工具。不是"上传-选风格-等出片"的 SaaS。这是一个跑在你本机上的、由 AI 代理驱动的完整视频管线——从原始素材到 `final.mp4`，每一步都在你的控制之下。
 
@@ -10,7 +18,31 @@
 
 ---
 
-## 它跟别的工具到底哪不一样
+## 📑 目录
+
+- [🎯 它跟别的工具到底哪不一样](#它跟别的工具到底哪不一样)
+- [🚀 一、批量带货短视频管线（核心功能）](#一批量带货短视频管线核心功能)
+  - [1.1 素材规则：不够就停，不硬凑](#11-素材规则不够就停不硬凑)
+  - [1.2 尺寸与时长](#12-尺寸与时长)
+  - [1.3 自动变速：按原始时长定倍率](#13-自动变速按原始时长定倍率)
+  - [1.4 本地 MusicGen 生成 BGM](#14-本地-musicgen-生成-bgm)
+  - [1.5 TTS 配音与口播文案](#15-tts-配音与口播文案)
+  - [1.6 Hook（钩子）与字幕](#16-hook钩子与字幕)
+- [🎞️ 二、可视化多轨时间线编辑器](#二可视化多轨时间线编辑器)
+- [🔒 三、严格交付流程（状态机）](#三严格交付流程状态机)
+  - [三条红线（不可绕过）](#三条红线不可绕过)
+  - [9 种返回状态](#9-种返回状态)
+- [⚙️ 四、技术架构](#四技术架构)
+- [🛠️ 五、完整安装教程](#五完整安装教程)
+- [📁 六、目录结构](#六目录结构)
+- [⚡ 七、快速上手](#七快速上手)
+- [🚫 八、内容红线](#八内容红线)
+- [🙏 鸣谢](#鸣谢)
+- [📄 开源协议](#开源协议)
+
+---
+
+## 🎯 它跟别的工具到底哪不一样
 
 大多数"AI 剪辑工具"做的是：你传视频 → 它给你一个模板化成品 → 你接受或重做。
 
@@ -27,11 +59,11 @@ video-use-tk 做的是：
 
 ---
 
-## 一、批量带货短视频管线（核心功能）
+## 🚀 一、批量带货短视频管线（核心功能）
 
 这是 video-use-tk 跟上游项目分道扬镳的地方。整条管线围绕一个场景设计：**TikTok/视频号卖家需要大量带货短视频，而且每条都不能一样。**
 
-### 1.1 素材规则：不够就停，不硬凑
+### 📦 1.1 素材规则：不够就停，不硬凑
 
 一次喂一个素材文件夹，里面分两个子目录：
 
@@ -49,7 +81,7 @@ Agent 会自动随机混合剪辑，**每条成片 = 1 个开场 Hook + 2 段商
 - 素材池不够覆盖目标时长 → **直接停，报 `blocked_preflight`**，不会拿同一段素材循环填充
 - 每条视频的素材分配是随机的，但全局唯一性有保证
 
-### 1.2 尺寸与时长
+### 📐 1.2 尺寸与时长
 
 | 参数 | 预览（审核用） | 终版（交付） |
 |------|---------------|-------------|
@@ -63,7 +95,7 @@ Agent 会自动随机混合剪辑，**每条成片 = 1 个开场 Hook + 2 段商
 
 横屏素材怎么办？自动竖版模糊填——商品主体不变形，背景高斯模糊铺满画幅。
 
-### 1.3 自动变速：按原始时长定倍率
+### ⏩ 1.3 自动变速：按原始时长定倍率
 
 素材长短不一？系统按原始时长自动变速，保证每条成片节奏紧凑：
 
@@ -77,7 +109,7 @@ Agent 会自动随机混合剪辑，**每条成片 = 1 个开场 Hook + 2 段商
 
 变速后的音频直接丢弃——源视频画面里的原声**全部静音**。最终成片的音频 = **TTS 旁白 + BGM**。
 
-### 1.4 本地 MusicGen 生成 BGM
+### 🎵 1.4 本地 MusicGen 生成 BGM
 
 这是 video-use-tk 最硬核的差异点之一。
 
@@ -94,7 +126,7 @@ BGM 不是从在线版权库拉的，不是 sine 波凑的噪声，是用 **Meta
 
 **在编辑器里可以单条重换 BGM**——点一下"随机背景音乐"，只替换当前那条视频的音乐。但注意：换完之后之前的审批会失效，需要重新预览确认。
 
-### 1.5 TTS 配音与口播文案
+### 🗣️ 1.5 TTS 配音与口播文案
 
 - TTS 引擎：**edge-tts**（微软免费，支持中英文）
 - 默认语音：`en-US-AriaNeural`
@@ -113,7 +145,7 @@ BGM 不是从在线版权库拉的，不是 sine 波凑的噪声，是用 **Meta
 
 每个口播至少用 1 次，单个口播不得占批量的 50% 以上。随机轮换分配。
 
-### 1.6 Hook（钩子）与字幕
+### ✍️ 1.6 Hook（钩子）与字幕
 
 **Hook 规则：**
 - 覆盖整条视频时长（从头到尾都在）
@@ -132,7 +164,7 @@ BGM 不是从在线版权库拉的，不是 sine 波凑的噪声，是用 **Meta
 
 ---
 
-## 二、可视化多轨时间线编辑器
+## 🎞️ 二、可视化多轨时间线编辑器
 
 这是 video-use-tk 的"脸面"。每条视频生成后，你会看到一个这样的编辑器：
 
@@ -164,7 +196,7 @@ BGM 不是从在线版权库拉的，不是 sine 波凑的噪声，是用 **Meta
 
 ---
 
-## 三、严格交付流程（状态机）
+## 🔒 三、严格交付流程（状态机）
 
 这条状态机是从 20+ 次实战任务中踩出来的。每一步都不可跳过、不可合并。
 
@@ -172,7 +204,7 @@ BGM 不是从在线版权库拉的，不是 sine 波凑的噪声，是用 **Meta
 PREPARE → PREVIEW_BUILD → PREVIEW_VERIFY → EDITOR_OPEN → AWAITING_APPROVAL → FINAL_RENDER → COMPLETE
 ```
 
-### 各阶段做什么
+### 🔄 各阶段做什么
 
 | 阶段 | 做什么 | 谁触发 |
 |------|--------|--------|
@@ -184,7 +216,7 @@ PREPARE → PREVIEW_BUILD → PREVIEW_VERIFY → EDITOR_OPEN → AWAITING_APPROV
 | **FINAL_RENDER** | 用审批 token 渲染 1080p 终版 MP4 | Agent 自动（拿到你的确认后） |
 | **COMPLETE** | 输出路径、编码信息、GPU 回退状态 | Agent 自动 |
 
-### 三条红线（不可绕过）
+### 🚨 三条红线（不可绕过）
 
 **1. 渲染前必须人审。**
 
@@ -208,13 +240,13 @@ PREPARE → PREVIEW_BUILD → PREVIEW_VERIFY → EDITOR_OPEN → AWAITING_APPROV
 - 修改了 run config
 - 重新生成了 TTS 或字幕
 
-### 失败处理：同类型失败最多 1 次
+### 💥 失败处理：同类型失败最多 1 次
 
 同一操作（preview / approve / render）失败 1 次 → 回到 [failure-paths.md](references/failure-paths.md) 查根因 → 找**设计级修复**（不是简单重试！）。
 
 同一模式绝不允许第 2 次失败。之前有一次任务因为弹窗失败被重试了 4 次，浪费了 2 小时——这种事不会再发生。
 
-### 9 种返回状态
+### 🚦 9 种返回状态
 
 | 状态 | 含义 |
 |------|------|
@@ -230,15 +262,15 @@ PREPARE → PREVIEW_BUILD → PREVIEW_VERIFY → EDITOR_OPEN → AWAITING_APPROV
 
 **永远不会把部分成功包装成 complete。**
 
-### GPU 加速
+### 🖥️ GPU 加速
 
 检测到 NVIDIA GPU 时，自动使用 `h264_nvenc` 编码，最多 **3 条并行渲染**。某条 GPU 渲染失败则自动回退到 CPU（libx264）重试 1 次。
 
 ---
 
-## 四、技术架构
+## ⚙️ 四、技术架构
 
-### 4.1 两层转写机制
+### 🎧 4.1 两层转写机制
 
 LLM 从来不看视频帧（太贵了）。它通过两层机制"读"视频：
 
@@ -266,7 +298,7 @@ LLM 从来不看视频帧（太贵了）。它通过两层机制"读"视频：
 
 这跟 browser-use 给 LLM 结构化 DOM 而非截图是同一个道理——只不过对象是视频。
 
-### 4.2 MLT XML Builder
+### 🧩 4.2 MLT XML Builder
 
 `mlt_builder.py` 把 JSON 项目文件翻译成 MLT XML（Shotcut 的原生格式），直接喂给 `melt.exe` 渲染。支持：
 
@@ -279,7 +311,7 @@ LLM 从来不看视频帧（太贵了）。它通过两层机制"读"视频：
 
 不需要中间 ffmpeg 拼接步骤，MLT 一步到位。
 
-### 4.3 编辑器后端（serve_editor.py）
+### 🌐 4.3 编辑器后端（serve_editor.py）
 
 一个轻量级 Python HTTP Server，提供：
 
@@ -291,7 +323,7 @@ LLM 从来不看视频帧（太贵了）。它通过两层机制"读"视频：
 
 默认端口 **8876**（可通过 `--port` 参数修改）。
 
-### 4.4 Pipeline 启动器（video_pipeline.py）
+### 🔧 4.4 Pipeline 启动器（video_pipeline.py）
 
 唯一的稳定入口点。所有操作（doctor / preview / approve / render）都通过它调度，不直接调用子脚本。
 
@@ -311,11 +343,11 @@ python scripts/video_pipeline.py render --case-dir <dir> --run-id <id> --config-
 
 ---
 
-## 五、完整安装教程
+## 🛠️ 五、完整安装教程
 
 别急，一步步来。整个过程大概 15~20 分钟（主要取决于网络速度）。
 
-### 5.1 你需要装的东西
+### 📋 5.1 你需要装的东西
 
 | # | 工具 | 必须？ | 用途 | 安装难度 |
 |---|------|--------|------|---------|
@@ -330,7 +362,7 @@ python scripts/video_pipeline.py render --case-dir <dir> --run-id <id> --config-
 | 9 | **yt-dlp** | 🔵 可选 | 从网上下载视频素材才需要 | ⭐ 简单 |
 | 10 | **Manim** | 🔵 可选 | 数学/物理动画演示才需要 | ⭐⭐ 中等 |
 
-### 5.2 Step 1 — 装 Python
+### 🐍 5.2 Step 1 — 装 Python
 
 **Windows：** 去 [python.org](https://www.python.org/downloads/) 下载 3.10+。安装时勾选 **"Add Python to PATH"**。
 
@@ -345,7 +377,7 @@ python --version   # 应该 >= 3.10
 pip --version
 ```
 
-### 5.3 Step 2 — 装 ffmpeg
+### 📹 5.3 Step 2 — 装 ffmpeg
 
 **Windows：**
 1. 去 [ffmpeg.org/download.html](https://ffmpeg.org/download.html) 下载 Windows build
@@ -364,7 +396,7 @@ ffmpeg -version | head -1
 ffprobe -version | head -1
 ```
 
-### 5.4 Step 3 — 装 Shotcut（含 MLT 渲染引擎）
+### ✂️ 5.4 Step 3 — 装 Shotcut（含 MLT 渲染引擎）
 
 Shotcut 是免费开源的视频编辑器。video-use-tk 用它的 `melt.exe` 作为渲染引擎和时间线编辑器后端。
 
@@ -386,7 +418,7 @@ ls D:/Tools/Shotcut/Shotcut/melt.exe   # 或你的实际路径
 melt --version
 ```
 
-### 5.5 Step 4 — 克隆仓库 & 装依赖
+### 📥 5.5 Step 4 — 克隆仓库 & 装依赖
 
 ```bash
 git clone https://github.com/AXBIAO/video-use-tk.git ~/Developer/video-use-tk
@@ -400,7 +432,7 @@ pip install -e .
 
 > ⚠️ **从这里开始，所有命令都在仓库目录 `~/Developer/video-use-tk` 下执行。**
 
-### 5.6 Step 5 — 装 Meta MusicGen（本地 BGM 生成引擎）
+### 🎼 5.6 Step 5 — 装 Meta MusicGen（本地 BGM 生成引擎）
 
 ⚠️ 这是 video-use-tk 批量管线的关键依赖。**没有它，BGM 会降级为简单的正弦波合成（效果差很多）。**
 
@@ -454,7 +486,7 @@ python scripts/generate_bgm.py \
 > **默认提示词方向：** cheerful / light / easy-listening / instrumental / gentle piano and strings。**禁止：** rock / metal / distorted guitar / heavy drums / noise。
 > **注：** 首次运行会下载 `facebook/musicgen-small` 模型权重（~1.5GB），需要几分钟。
 
-### 5.7 Step 6 — 装 edge-tts（TTS 引擎）
+### 🔊 5.7 Step 6 — 装 edge-tts（TTS 引擎）
 
 一行搞定：
 
@@ -470,7 +502,7 @@ edge-tts --voice en-US-AriaNeural --text "Hello, this is a test." --write-media 
 
 能生成 `test_tts.mp3` 就没问题。中文语音用 `zh-CN-XiaoxiaoNeural`。
 
-### 5.8 Step 7 — 注册 skill 到你的 AI 助手
+### 🔗 5.8 Step 7 — 注册 skill 到你的 AI 助手
 
 这个 repo 本身就是一个 AI skill。让你的 agent 能发现它：
 
@@ -494,7 +526,7 @@ ln -sfn ~/Developer/video-use-tk ~/.codex/skills/video-use-tk
 
 > ⚠️ symlink 的是**整个目录**，不只是 `SKILL.md`。`helpers/` 必须跟它在同一目录下。
 
-### 5.9 Step 8 — 配置路径（告诉 skill 你的工具在哪）
+### 🔑 5.9 Step 8 — 配置路径（告诉 skill 你的工具在哪）
 
 编辑 `.env.example` 为 `.env`：
 
@@ -517,7 +549,7 @@ ELEVENLABS_API_KEY=sk_xxxxxxxxxxxxxxxxxxxx
 
 macOS/Linux 用户如果 melt 已在系统 PATH，`MELT_EXE` 可以不填。
 
-### 5.10 Step 9 — 验证全套
+### ✅ 5.10 Step 9 — 验证全套
 
 ```bash
 # 1. Python 环境
@@ -543,7 +575,7 @@ python scripts/video_pipeline.py doctor --json
 
 最后一步应该返回 `{"status": "ok", ...}`。全绿就可以用了。
 
-### 5.11 可选安装
+### ➕ 5.11 可选安装
 
 以下工具按需安装，不影响批量管线核心功能。
 
@@ -576,7 +608,7 @@ pip install manim
 
 ---
 
-## 六、目录结构
+## 📁 六、目录结构
 
 ```
 <videos_dir>/                          ← 你的素材文件夹（原始素材不动）
@@ -607,9 +639,9 @@ pip install manim
 
 ---
 
-## 七、快速上手
+## ⚡ 七、快速上手
 
-### 第一次用
+### 🌱 第一次用
 
 把下面这段话粘贴给你的 AI 助手（Claude Code / WorkBuddy / Codex）：
 
@@ -619,7 +651,7 @@ pip install manim
 先读 install.md 装环境、配 ffmpeg、注册 skill、设好 MusicGen 路径和 ElevenLabs key。然后读 SKILL.md 了解日常怎么用。装完告诉我 ready，等我丢素材。
 ```
 
-### 日常出片
+### 🎬 日常出片
 
 ```bash
 cd /path/to/your/product-videos
@@ -634,7 +666,7 @@ Agent 会自动走完整流水线。你只需要做一件事：**当编辑器在
 
 ---
 
-## 八、内容红线
+## 🚫 八、内容红线
 
 - 只做**剪辑和包装**，不编造你没提供的产品卖点
 - 通用产品描述允许，但不允许捏造具体的产品声称
@@ -643,7 +675,7 @@ Agent 会自动走完整流水线。你只需要做一件事：**当编辑器在
 
 ---
 
-## 鸣谢
+## 🙏 鸣谢
 
 **学AI，上L站！** 🚀
 
@@ -653,7 +685,7 @@ Agent 会自动走完整流水线。你只需要做一件事：**当编辑器在
 
 ---
 
-## 开源协议
+## 📄 开源协议
 
 MIT License，见 [LICENSE](LICENSE)。
 
